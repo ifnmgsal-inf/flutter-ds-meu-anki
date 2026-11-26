@@ -1,11 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:meu_anki/model/answer.dart';
 import 'package:meu_anki/services/answer_service.dart';
+import 'package:meu_anki/ui/components/anki_button.dart';
+import 'package:meu_anki/ui/components/antwort_column.dart';
 import 'package:meu_anki/ui/components/regular_button.dart';
+import 'package:meu_anki/ui/components/ubersetzen_column.dart';
 import 'package:meu_anki/ui/styles/colors.dart';
 
-class TrainierenScreen extends StatelessWidget {
+class TrainierenScreen extends StatefulWidget {
   const TrainierenScreen({super.key});
+
+  @override
+  State<TrainierenScreen> createState() => _TrainierenScreenState();
+}
+
+class _TrainierenScreenState extends State<TrainierenScreen> {
+  Future<List<Answer>> _answersFuture = AnswerService().getAnswers();
+  Answer? _currentAnswer;
+  String? _translate;
+
+  Future<void> _loadRandomAnswer() async {
+    setState(() {
+      _answersFuture = AnswerService().getAnswers();
+      _translate = null; // Reset the answer when loading a new question
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,63 +58,83 @@ class TrainierenScreen extends StatelessWidget {
       ),
       backgroundColor: AppColors.background,
       body: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(height: 40),
-          Center(
-            child: Text(
-              'Übersetzen',
-              style: TextStyle(
-                color: AppColors.surface,
-                fontSize: 40,
-                fontFamily: 'Poppins',
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(height: 88),
-          Container(
-            width: 340,
-            height: 139,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: FutureBuilder<List<Answer>>(
-                future: AnswerService().getAnswers(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const CircularProgressIndicator();
-                  } else if (snapshot.hasError) {
-                    return Text('Error: ${snapshot.error}');
-                  } else if (snapshot.hasData) {
-                    return Text(
-                      AnswerService.getRandomAnswer(snapshot.data!).sentence,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.surface,
-                        fontSize: 34,
-                        fontFamily: 'Roboto',
-                        fontWeight: FontWeight.w400,
+          if (_translate != null)
+            Column(
+              children: [
+                AntwortColumn(
+                  satz: _currentAnswer!.sentence,
+                  antwort: _translate!,
+                ),
+                const SizedBox(height: 49),
+                Padding(
+                  padding: const EdgeInsets.all(14.0),
+                  child: Row(
+                    children: [
+                      AnkiButton(
+                        onPressed: () {
+                          // Handle "Antwort anzeigen" button press
+                          _loadRandomAnswer();
+                        },
+                        text: 'Leicht',
+                        backgroundColor: AppColors.tertiary,
                       ),
-                    );
-                  } else {
-                    return const Text('No data available');
-                  }
-                },
-              ),
+                      AnkiButton(
+                        onPressed: () {
+                          // Handle "Antwort anzeigen" button press
+                          _loadRandomAnswer();
+                        },
+                        text: 'Mittel',
+                        backgroundColor: AppColors.warning,
+                      ),
+                      AnkiButton(
+                        onPressed: () {
+                          // Handle "Antwort anzeigen" button press
+                          _loadRandomAnswer();
+                        },
+                        text: 'Schwer',
+                        backgroundColor: AppColors.error,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          else
+            FutureBuilder<List<Answer>>(
+              future: _answersFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Center(child: const CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return Text('Error: ${snapshot.error}');
+                } else if (snapshot.hasData) {
+                  _currentAnswer = AnswerService.getRandomAnswer(
+                    snapshot.data!,
+                  );
+                  return Column(
+                    children: [
+                      UbersetzenColumn(satz: _currentAnswer!.sentence),
+                      const SizedBox(height: 300),
+                      RegularButton(
+                        text: 'Antwort anzeigen',
+                        onPressed: () {
+                          setState(() {
+                            if (_currentAnswer != null) {
+                              _translate = _currentAnswer!.translation;
+                            }
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  );
+                } else {
+                  return const Text('No data available');
+                }
+              },
             ),
-          ),
-          const SizedBox(height: 300),
-          RegularButton(
-            onPressed: () {
-              // Handle "Antwort anzeigen" button press
-            },
-            text: 'Antwort anzeigen',
-            backgroundColor: AppColors.secondary,
-          ),
         ],
       ),
     );
