@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:meu_anki/ui/components/anki_button.dart';
 import 'package:meu_anki/ui/styles/colors.dart';
 
 class AntwortColumn extends StatelessWidget {

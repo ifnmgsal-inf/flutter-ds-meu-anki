@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:meu_anki/model/answer.dart';
-import 'package:meu_anki/services/answer_service.dart';
-import 'package:meu_anki/ui/components/regular_button.dart';
 import 'package:meu_anki/ui/styles/colors.dart';
 
 class UbersetzenColumn extends StatelessWidget {
